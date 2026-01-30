@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SP Dealer Onboarding Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Archivo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #141922;
+            --bg-card: #1a1f2e;
+            --accent-primary: #00ff88;
+            --accent-secondary: #0099ff;
+            --accent-warn: #ff6b35;
+            --text-primary: #e8ecf1;
+            --text-secondary: #8b95a8;
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Archivo', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, var(--accent-primary) 2px, var(--accent-primary) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, var(--accent-primary) 2px, var(--accent-primary) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 30px;
+        }
+
+        header {
+            margin-bottom: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            text-transform: uppercase;
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            animation: slideInRight 0.6s ease-out;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes slideInLeft {
+            from { 
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from { 
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            animation: fadeIn 0.6s ease-out backwards;
+            cursor: pointer;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .stat-card.active {
+            border-color: var(--accent-primary);
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 153, 255, 0.1));
+        }
+
+        .stat-card.active::before {
+            transform: scaleX(1);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-primary);
+            line-height: 1;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+            animation: fadeIn 0.8s ease-out backwards;
+            animation-delay: 0.5s;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .dealerships-list {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+            animation: fadeIn 1s ease-out backwards;
+            animation-delay: 0.6s;
+        }
+
+        .dealerships-list h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-family: 'Archivo', sans-serif;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab.active {
+            color: var(--accent-primary);
+            border-bottom-color: var(--accent-primary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            border-bottom: 2px solid var(--border);
+        }
+
+        th {
+            text-align: left;
+            padding: 12px 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        td {
+            padding: 16px 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .dealer-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .status-completed {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--accent-primary);
+        }
+        
+        .status-scheduled {
+            background: rgba(255, 152, 0, 0.15);
+            color: #ff9800;
+        }
+        
+        .status-not-started {
+            background: rgba(255, 68, 68, 0.15);
+            color: #ff4444;
+        }
+        
+        .status-na {
+            background: rgba(100, 100, 100, 0.15);
+            color: #888;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--accent-primary);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .error {
+            background: rgba(255, 107, 53, 0.1);
+            border: 1px solid var(--accent-warn);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            color: var(--accent-warn);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.85rem;
+            }
+
+            th, td {
+                padding: 10px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    
+    <div class="container">
+        <header>
+            <h1>⚡ Onboarding Command</h1>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <button onclick="showPasteInterface()" style="
+                    padding: 10px 20px;
+                    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+                    color: var(--bg-primary);
+                    border: none;
+                    border-radius: 8px;
+                    font-weight: 700;
+                    cursor: pointer;
+                    font-size: 0.9rem;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    font-family: 'JetBrains Mono', monospace;
+                ">📋 Update Data</button>
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>Live Data Feed</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card" onclick="filterDealerships('all')" data-filter="all">
+                <div class="stat-label">Active Dealerships</div>
+                <div class="stat-value" id="totalDealerships">0</div>
+            </div>
+            <div class="stat-card" onclick="filterDealerships('golive')" data-filter="golive">
+                <div class="stat-label">Go Live</div>
+                <div class="stat-value" id="goLive">0</div>
+            </div>
+            <div class="stat-card" onclick="filterDealerships('inprogress')" data-filter="inprogress">
+                <div class="stat-label">Pre Go-Live</div>
+                <div class="stat-value" id="inProgress">0</div>
+            </div>
+            <div class="stat-card" onclick="filterDealerships('hocomplete')" data-filter="hocomplete">
+                <div class="stat-label">HO Complete</div>
+                <div class="stat-value" id="hoComplete">0</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3 class="chart-title">Current Workflow Stage</h3>
+                <canvas id="pipelineChart"></canvas>
+            </div>
+            <div class="chart-card" id="a2pContainer">
+                <!-- A2P list will be inserted here -->
+            </div>
+            <div class="chart-card" id="pocContainer">
+                <!-- POC list will be inserted here -->
+            </div>
+            <div class="chart-card" id="productsContainer">
+                <!-- Products list will be inserted here -->
+            </div>
+        </div>
+
+        <div class="dealerships-list">
+            <h2>Dealership Tracker</h2>
+            
+            <div class="tabs">
+                <button class="tab active" id="activeTab" onclick="switchTab('active')">
+                    Active Dealerships
+                </button>
+                <button class="tab" id="handedoffTab" onclick="switchTab('handedoff')">
+                    Customers Handed Off
+                </button>
+            </div>
+            
+            <div id="activeContent" class="tab-content active">
+                <div id="dealershipContent">
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 15px;">Paste Your Data Here</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 15px;">
+                            1. Open your Google Sheet<br>
+                            2. Select all data (Ctrl+A or Cmd+A)<br>
+                            3. Copy (Ctrl+C or Cmd+C)<br>
+                            4. Paste below and click "Load Data"
+                        </p>
+                        <textarea id="manualDataInput" style="
+                            width: 100%;
+                            height: 200px;
+                            background: var(--bg-secondary);
+                            color: var(--text-primary);
+                            border: 1px solid var(--border);
+                            border-radius: 8px;
+                            padding: 15px;
+                            font-family: 'JetBrains Mono', monospace;
+                            font-size: 0.85rem;
+                            resize: vertical;
+                        " placeholder="Paste your sheet data here..."></textarea>
+                        <button onclick="loadManualData()" style="
+                            margin-top: 15px;
+                            padding: 12px 30px;
+                            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+                            color: var(--bg-primary);
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: 700;
+                            cursor: pointer;
+                            font-size: 1rem;
+                            text-transform: uppercase;
+                            letter-spacing: 0.5px;
+                        ">Load Data</button>
+                        <button onclick="loadData()" style="
+                            margin-top: 15px;
+                            margin-left: 10px;
+                            padding: 12px 30px;
+                            background: var(--bg-secondary);
+                            color: var(--text-primary);
+                            border: 1px solid var(--border);
+                            border-radius: 8px;
+                            font-weight: 700;
+                            cursor: pointer;
+                            font-size: 1rem;
+                            text-transform: uppercase;
+                            letter-spacing: 0.5px;
+                        ">Try Auto-Load Again</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="handedoffContent" class="tab-content">
+                <!-- Handed off content will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Your Google Sheet ID
+        const SHEET_ID = '1kgZ7GEmdUKHVV_LvKKNDN56GL6-XpvKX3VmtNZqsgUc';
+        
+        let pipelineChart, completionChart;
+        let lastError = null;
+        let useManualData = false;
+        let allDealershipsData = [];
+        let handedOffDealerships = [];
+        let currentFilter = 'all';
+        let currentTab = 'active';
+        
+        // Define the workflow stages
+        const preGoLiveStages = ['Welcome Email', 'Kickoff Call', 'Setup Call', 'User Training', 'Go Live'];
+        const postGoLiveStages = ['Review Call', 'HO Call'];
+        const integrationStages = ['CRM Integration', 'DMS Integration'];
+
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // Update tab buttons
+            document.getElementById('activeTab').classList.toggle('active', tab === 'active');
+            document.getElementById('handedoffTab').classList.toggle('active', tab === 'handedoff');
+            
+            // Update tab content visibility
+            document.getElementById('activeContent').classList.toggle('active', tab === 'active');
+            document.getElementById('handedoffContent').classList.toggle('active', tab === 'handedoff');
+            
+            // Populate content based on tab
+            if (tab === 'handedoff') {
+                showHandedOffDealerships();
+            }
+        }
+
+        function showPasteInterface() {
+            const content = document.getElementById('dealershipContent');
+            content.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 15px;">Paste Your Data Here</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 15px;">
+                        1. Open your Google Sheet<br>
+                        2. Select all data (Ctrl+A or Cmd+A)<br>
+                        3. Copy (Ctrl+C or Cmd+C)<br>
+                        4. Paste below and click "Load Data"
+                    </p>
+                    <textarea id="manualDataInput" style="
+                        width: 100%;
+                        height: 200px;
+                        background: var(--bg-secondary);
+                        color: var(--text-primary);
+                        border: 1px solid var(--border);
+                        border-radius: 8px;
+                        padding: 15px;
+                        font-family: 'JetBrains Mono', monospace;
+                        font-size: 0.85rem;
+                        resize: vertical;
+                    " placeholder="Paste your sheet data here..."></textarea>
+                    <button onclick="loadManualData()" style="
+                        margin-top: 15px;
+                        padding: 12px 30px;
+                        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+                        color: var(--bg-primary);
+                        border: none;
+                        border-radius: 8px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        font-size: 1rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    ">Load Data</button>
+                    <button onclick="loadData()" style="
+                        margin-top: 15px;
+                        margin-left: 10px;
+                        padding: 12px 30px;
+                        background: var(--bg-secondary);
+                        color: var(--text-primary);
+                        border: 1px solid var(--border);
+                        border-radius: 8px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        font-size: 1rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    ">Try Auto-Load Again</button>
+                </div>
+            `;
+            
+            // Switch to active tab
+            switchTab('active');
+        }
+
+        // Color detection function
+        function getStageStatus(value, stage = '') {
+            if (!value || value.trim() === '') {
+                // Special case: blank Chat Script = scheduled (orange)
+                if (stage === 'Chat Script Sent') {
+                    return 'scheduled';
+                }
+                return 'not-started';
+            }
+            
+            // Check for __ (not applicable)
+            if (value.trim() === '__') return 'not-applicable';
+            
+            const lower = value.toLowerCase().trim();
+            
+            // Special logic for Inventory Connected column
+            if (stage === 'Inventory Connected') {
+                if (lower === 'x' || lower === 'v' || lower === '✓') return 'completed'; // x = completed (green)
+                if (lower === 'no') return 'not-applicable'; // no = N/A
+                if (!value || value.trim() === '') return 'not-started'; // blank = not started (red)
+                return 'not-started'; // default to not started
+            }
+            
+            // Special logic for Chat Script column
+            if (stage === 'Chat Script Sent') {
+                if (lower === 'x') return 'not-applicable'; // x = N/A
+                if (lower === 'yes') return 'completed'; // yes = completed (green)
+                // If blank, return scheduled (handled above)
+                return 'scheduled'; // default to scheduled
+            }
+            
+            // Special logic for call columns: presence of "!" means completed, otherwise scheduled
+            const callStages = ['Kickoff Call', 'Setup Call', 'User Training', 'Review Call', 'HO Call'];
+            if (callStages.includes(stage)) {
+                if (value.includes('!')) {
+                    return 'completed'; // Has "!" = completed (green)
+                } else {
+                    return 'scheduled'; // Has content but no "!" = scheduled (orange)
+                }
+            }
+            
+            // Special case: "no" means Not Applicable for CRM/DMS Integration columns
+            if ((stage === 'CRM Integration' || stage === 'DMS Integration') && lower === 'no') {
+                return 'not-applicable';
+            }
+            
+            // Not applicable variations
+            if (lower === 'n/a' || lower === 'na' || lower === 'black' || lower === 'none') {
+                return 'not-applicable';
+            }
+            
+            // Completed (green) - single character like 'x' or 'v' counts as completed
+            if (lower === 'true' || lower === 'yes' || lower === 'done' || lower === 'complete' || 
+                lower === 'completed' || lower === 'green' || lower === 'x' || lower === 'v' || lower === '✓') {
+                return 'completed';
+            }
+            
+            // Scheduled (orange)
+            if (lower === 'scheduled' || lower === 'pending' || lower === 'orange') {
+                return 'scheduled';
+            }
+            
+            // Not started (red) - but NOT for integrations where "no" means N/A
+            if (lower === 'red' || lower === 'false' || lower === '0') {
+                return 'not-started';
+            }
+            
+            // "no" for non-integration columns means not started
+            if (lower === 'no' && stage !== 'CRM Integration' && stage !== 'DMS Integration') {
+                return 'not-started';
+            }
+            
+            // If it's a date or short text, treat as completed
+            if (value.includes('/') || value.length <= 2) {
+                return 'completed';
+            }
+            
+            // Default to completed for any other value
+            return 'completed';
+        }
+
+        // Manual data input mode
+        function enableManualMode() {
+            const content = document.getElementById('dealershipContent');
+            content.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 15px;">Paste Your Data Here</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 15px;">
+                        1. Open your Google Sheet<br>
+                        2. Select all data (Ctrl+A or Cmd+A)<br>
+                        3. Copy (Ctrl+C or Cmd+C)<br>
+                        4. Paste below and click "Load Data"
+                    </p>
+                    <textarea id="manualDataInput" style="
+                        width: 100%;
+                        height: 200px;
+                        background: var(--bg-secondary);
+                        color: var(--text-primary);
+                        border: 1px solid var(--border);
+                        border-radius: 8px;
+                        padding: 15px;
+                        font-family: 'JetBrains Mono', monospace;
+                        font-size: 0.85rem;
+                        resize: vertical;
+                    " placeholder="Paste your sheet data here..."></textarea>
+                    <button onclick="loadManualData()" style="
+                        margin-top: 15px;
+                        padding: 12px 30px;
+                        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+                        color: var(--bg-primary);
+                        border: none;
+                        border-radius: 8px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        font-size: 1rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    ">Load Data</button>
+                    <button onclick="loadData()" style="
+                        margin-top: 15px;
+                        margin-left: 10px;
+                        padding: 12px 30px;
+                        background: var(--bg-secondary);
+                        color: var(--text-primary);
+                        border: 1px solid var(--border);
+                        border-radius: 8px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        font-size: 1rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    ">Try Auto-Load Again</button>
+                </div>
+            `;
+        }
+
+        function loadManualData() {
+            const textarea = document.getElementById('manualDataInput');
+            const csvText = textarea.value.trim();
+            
+            if (!csvText) {
+                alert('Please paste your data first!');
+                return;
+            }
+            
+            try {
+                const data = parseCSV(csvText);
+                
+                if (data.length === 0) {
+                    alert('No valid data found. Make sure you copied the entire sheet including headers.');
+                    return;
+                }
+                
+                processData(data);
+                useManualData = true;
+                
+                // Save to localStorage for persistence
+                localStorage.setItem('dashboardData', csvText);
+                
+            } catch (error) {
+                alert('Error parsing data: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        async function loadData() {
+            const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`;
+            
+            try {
+                console.log('Attempting to fetch from Google Sheets...');
+                const response = await fetch(url, {
+                    mode: 'cors',
+                    credentials: 'omit'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const csvText = await response.text();
+                
+                if (csvText.includes('<!DOCTYPE') || csvText.includes('<html') || csvText.length < 50) {
+                    throw new Error('Did not receive valid CSV data');
+                }
+                
+                const data = parseCSV(csvText);
+                
+                if (data.length === 0) {
+                    showEmptyState();
+                    return;
+                }
+                
+                processData(data);
+                console.log('Successfully loaded data from Google Sheets!');
+                
+            } catch (error) {
+                console.error('Auto-load failed:', error);
+                lastError = error.message;
+                
+                const cachedData = localStorage.getItem('dashboardData');
+                if (cachedData) {
+                    console.log('Loading from cached manual data...');
+                    try {
+                        const data = parseCSV(cachedData);
+                        if (data.length > 0) {
+                            processData(data);
+                            
+                            const content = document.getElementById('dealershipContent');
+                            const notice = document.createElement('div');
+                            notice.style.cssText = 'background: rgba(255,152,0,0.1); border: 1px solid #ff9800; padding: 12px; border-radius: 8px; margin-bottom: 20px; color: #ff9800;';
+                            notice.innerHTML = `
+                                ℹ️ <strong>Using cached data</strong> - Auto-load from Google Sheets isn't working. 
+                                <button onclick="enableManualMode()" style="margin-left: 10px; padding: 6px 12px; background: #ff9800; color: #000; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">Update Data</button>
+                            `;
+                            document.querySelector('.dealerships-list').insertBefore(notice, content);
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('Cached data also failed:', e);
+                    }
+                }
+                
+                showError(lastError);
+            }
+        }
+
+        function parseCSV(csv) {
+            const lines = csv.split('\n');
+            if (lines.length === 0) return [];
+            
+            // Detect delimiter (tab or comma)
+            const firstLine = lines[0];
+            const delimiter = firstLine.includes('\t') ? '\t' : ',';
+            
+            // Parse headers
+            const headers = firstLine.split(delimiter).map(h => h.replace(/"/g, '').trim());
+            const data = [];
+            
+            console.log('Parsing CSV - Headers:', headers);
+            console.log('Total lines:', lines.length);
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                const values = lines[i].split(delimiter).map(v => v.replace(/"/g, '').trim());
+                const row = {};
+                
+                headers.forEach((header, index) => {
+                    row[header] = values[index] || '';
+                });
+                
+                // Only include rows with a dealership name
+                if (row['Dealership Name'] && row['Dealership Name'].trim()) {
+                    console.log('Adding dealership:', row['Dealership Name']);
+                    data.push(row);
+                }
+            }
+            
+            console.log('Total dealerships parsed:', data.length);
+            return data;
+        }
+
+        function filterDealerships(filter) {
+            currentFilter = filter;
+            
+            document.querySelectorAll('.stat-card').forEach(card => {
+                if (card.dataset.filter === filter) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+            
+            let filteredData = allDealershipsData;
+            
+            if (filter === 'golive') {
+                filteredData = allDealershipsData.filter(dealer => 
+                    getStageStatus(dealer['Go Live'], 'Go Live') === 'completed'
+                );
+            } else if (filter === 'inprogress') {
+                filteredData = allDealershipsData.filter(dealer => 
+                    getStageStatus(dealer['Go Live'], 'Go Live') !== 'completed'
+                );
+            } else if (filter === 'hocomplete') {
+                filteredData = [];
+            }
+            
+            createTable(filteredData);
+        }
+
+        function processData(data) {
+            // Separate dealerships based on HO Call status
+            // Handed off = HO Call has "!" (completed)
+            handedOffDealerships = data.filter(dealer => {
+                const hoValue = (dealer['HO Call'] || '').trim();
+                return hoValue.includes('!');
+            });
+            
+            // Active = HO Call does NOT have "!" (not completed yet)
+            const activeDealerships = data.filter(dealer => {
+                const hoValue = (dealer['HO Call'] || '').trim();
+                return !hoValue.includes('!');
+            });
+            
+            allDealershipsData = activeDealerships;
+
+            let totalDealerships = activeDealerships.length;
+            let goLive = 0;
+            let inProgress = 0;
+            let hoComplete = handedOffDealerships.length;
+
+            activeDealerships.forEach(dealer => {
+                const goLiveStatus = getStageStatus(dealer['Go Live'], 'Go Live');
+                
+                if (goLiveStatus === 'completed') {
+                    goLive++;
+                }
+
+                if (goLiveStatus !== 'completed') {
+                    inProgress++;
+                }
+            });
+
+            // Update stats
+            document.getElementById('totalDealerships').textContent = totalDealerships;
+            document.getElementById('goLive').textContent = goLive;
+            document.getElementById('inProgress').textContent = inProgress;
+            document.getElementById('hoComplete').textContent = hoComplete;
+
+            // Create charts
+            createPipelineChart(activeDealerships);
+            createCompletionChart(activeDealerships);
+
+            // Apply current filter
+            if (currentTab === 'active') {
+                filterDealerships(currentFilter);
+            } else {
+                showHandedOffDealerships();
+            }
+        }
+
+        function createPipelineChart(dealerships) {
+            const ctx = document.getElementById('pipelineChart').getContext('2d');
+            
+            if (pipelineChart) {
+                pipelineChart.destroy();
+            }
+
+            const labels = dealerships.map(d => d['Dealership Name']);
+            const currentStages = dealerships.map(dealer => {
+                const goLiveStatus = getStageStatus(dealer['Go Live'], 'Go Live');
+                
+                if (goLiveStatus === 'completed') {
+                    const reviewStatus = getStageStatus(dealer['Review Call'], 'Review Call');
+                    const hoStatus = getStageStatus(dealer['HO Call'], 'HO Call');
+                    
+                    if (hoStatus === 'scheduled') return 'HO Call Scheduled';
+                    if (reviewStatus === 'completed') return 'Awaiting HO Call';
+                    if (reviewStatus === 'scheduled') return 'Review Call Scheduled';
+                    return 'Post Go-Live';
+                } else {
+                    for (let i = preGoLiveStages.length - 1; i >= 0; i--) {
+                        const stage = preGoLiveStages[i];
+                        const status = getStageStatus(dealer[stage], stage);
+                        
+                        if (status === 'completed') {
+                            if (i === preGoLiveStages.length - 1) return stage + ' ✓';
+                            return 'Next: ' + preGoLiveStages[i + 1];
+                        }
+                        if (status === 'scheduled') {
+                            return stage + ' (Scheduled)';
+                        }
+                    }
+                    return 'Not Started';
+                }
+            });
+            
+            const stageValues = {
+                'Not Started': 0,
+                'Next: Welcome Email': 1,
+                'Next: Kickoff Call': 2,
+                'Kickoff Call (Scheduled)': 2,
+                'Next: Setup Call': 3,
+                'Setup Call (Scheduled)': 3,
+                'Next: User Training': 4,
+                'User Training (Scheduled)': 4,
+                'Next: Go Live': 5,
+                'Go Live ✓': 5,
+                'Post Go-Live': 6,
+                'Review Call Scheduled': 7,
+                'Awaiting HO Call': 8,
+                'HO Call Scheduled': 9
+            };
+            
+            const data = currentStages.map(stage => stageValues[stage] || 0);
+
+            pipelineChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Current Stage',
+                        data: data,
+                        backgroundColor: data.map((val, idx) => {
+                            if (currentStages[idx].includes('Scheduled')) return 'rgba(255, 159, 64, 0.8)';
+                            if (val >= 6) return 'rgba(0, 255, 136, 0.8)';
+                            if (val >= 3) return 'rgba(0, 153, 255, 0.8)';
+                            return 'rgba(255, 107, 53, 0.8)';
+                        }),
+                        borderColor: data.map((val, idx) => {
+                            if (currentStages[idx].includes('Scheduled')) return 'rgba(255, 159, 64, 1)';
+                            if (val >= 6) return 'rgba(0, 255, 136, 1)';
+                            if (val >= 3) return 'rgba(0, 153, 255, 1)';
+                            return 'rgba(255, 107, 53, 1)';
+                        }),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 1.5,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                color: '#8b95a8',
+                                font: { family: 'JetBrains Mono' },
+                                callback: function(value) {
+                                    const labels = ['Start', 'Welcome', 'Kickoff', 'Setup', 'Training', 'Go Live', 'Post-Live', 'Review', 'Awaiting HO', 'HO Scheduled'];
+                                    return labels[value] || '';
+                                }
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#8b95a8',
+                                font: { family: 'JetBrains Mono', size: 9 },
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return currentStages[context.dataIndex];
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createCompletionChart(dealerships) {
+            const chartContainer = document.getElementById('a2pContainer');
+            
+            // Calculate A2P status
+            const pendingA2P = dealerships.filter(dealer => {
+                const a2pValue = (dealer['A2P'] || '').trim().toLowerCase();
+                return !(a2pValue === 'x' || a2pValue === 'v' || a2pValue === '✓');
+            });
+            
+            const receivedCount = dealerships.length - pendingA2P.length;
+            
+            // Replace chart with list
+            chartContainer.innerHTML = `
+                <h3 class="chart-title">A2P Form Status</h3>
+                <div style="margin-bottom: 20px;">
+                    <div style="display: flex; gap: 30px; margin-bottom: 20px;">
+                        <div>
+                            <span style="color: var(--accent-primary); font-size: 2rem; font-weight: 900; font-family: 'JetBrains Mono', monospace;">${receivedCount}</span>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem; margin-left: 8px;">Received</span>
+                        </div>
+                        <div>
+                            <span style="color: var(--accent-warn); font-size: 2rem; font-weight: 900; font-family: 'JetBrains Mono', monospace;">${pendingA2P.length}</span>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem; margin-left: 8px;">Pending</span>
+                        </div>
+                    </div>
+                    ${pendingA2P.length > 0 ? `
+                        <div style="background: rgba(255, 107, 53, 0.1); border: 1px solid var(--accent-warn); border-radius: 8px; padding: 15px;">
+                            <div style="color: var(--accent-warn); font-weight: 700; margin-bottom: 10px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                ⚠️ Pending A2P Forms:
+                            </div>
+                            <ul style="list-style: none; padding: 0; margin: 0;">
+                                ${pendingA2P.map(dealer => `
+                                    <li style="padding: 8px 0; border-bottom: 1px solid rgba(255, 107, 53, 0.2); color: var(--text-primary); font-size: 0.95rem;">
+                                        <span style="color: var(--accent-warn); margin-right: 8px;">●</span>
+                                        ${dealer['Dealership Name']}
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    ` : `
+                        <div style="background: rgba(0, 255, 136, 0.1); border: 1px solid var(--accent-primary); border-radius: 8px; padding: 20px; text-align: center;">
+                            <div style="color: var(--accent-primary); font-weight: 700; font-size: 1.1rem;">
+                                ✓ All A2P Forms Received!
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+            
+            // Create POC list
+            createPOCList(dealerships);
+            
+            // Create Products list
+            createProductsList(dealerships);
+        }
+
+        function createPOCList(dealerships) {
+            const pocContainer = document.getElementById('pocContainer');
+            
+            // Filter dealerships that have POC listed
+            const dealershipsWithPOC = dealerships.filter(dealer => {
+                const poc = (dealer['POC'] || '').trim();
+                return poc && poc !== '__';
+            });
+            
+            pocContainer.innerHTML = `
+                <h3 class="chart-title">Points of Contact</h3>
+                <div style="margin-bottom: 20px;">
+                    ${dealershipsWithPOC.length > 0 ? `
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 15px; max-height: 400px; overflow-y: auto;">
+                            <ul style="list-style: none; padding: 0; margin: 0;">
+                                ${dealershipsWithPOC.map(dealer => `
+                                    <li style="padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text-primary);">
+                                        <div style="font-weight: 700; color: var(--accent-primary); font-size: 0.95rem; margin-bottom: 4px;">
+                                            ${dealer['Dealership Name']}
+                                        </div>
+                                        <div style="color: var(--text-secondary); font-size: 0.9rem; padding-left: 12px;">
+                                            ${dealer['POC']}
+                                        </div>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    ` : `
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 20px; text-align: center;">
+                            <div style="color: var(--text-secondary); font-size: 0.95rem;">
+                                No POC contacts listed yet
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function createProductsList(dealerships) {
+            const productsContainer = document.getElementById('productsContainer');
+            
+            // Filter dealerships that have Products listed
+            const dealershipsWithProducts = dealerships.filter(dealer => {
+                const products = (dealer['Products'] || '').trim();
+                return products && products !== '__';
+            });
+            
+            productsContainer.innerHTML = `
+                <h3 class="chart-title">Products</h3>
+                <div style="margin-bottom: 20px;">
+                    ${dealershipsWithProducts.length > 0 ? `
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 15px; max-height: 400px; overflow-y: auto;">
+                            <ul style="list-style: none; padding: 0; margin: 0;">
+                                ${dealershipsWithProducts.map(dealer => `
+                                    <li style="padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--text-primary);">
+                                        <div style="font-weight: 700; color: var(--accent-primary); font-size: 0.95rem; margin-bottom: 4px;">
+                                            ${dealer['Dealership Name']}
+                                        </div>
+                                        <div style="color: var(--text-secondary); font-size: 0.9rem; padding-left: 12px;">
+                                            ${dealer['Products']}
+                                        </div>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    ` : `
+                        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 20px; text-align: center;">
+                            <div style="color: var(--text-secondary); font-size: 0.95rem;">
+                                No products listed yet
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function createTable(data) {
+            const content = document.getElementById('dealershipContent');
+            
+            const titles = {
+                'all': 'Active Dealerships',
+                'golive': 'Dealerships - Go Live',
+                'inprogress': 'Dealerships - Pre Go-Live',
+                'hocomplete': 'Completed Dealerships (Archived)'
+            };
+            
+            document.querySelector('.dealerships-list h2').textContent = `${titles[currentFilter]} (${data.length})`;
+            
+            if (currentFilter === 'hocomplete') {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✅</div>
+                        <h3>HO Complete Dealerships Are Archived</h3>
+                        <p>Once a dealership completes the HO Call, they are automatically removed from active tracking. These ${document.getElementById('hoComplete').textContent} dealerships are now out of your hands!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            if (data.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <h3>No Dealerships Match This Filter</h3>
+                        <p>Try selecting a different filter above.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const getStatusBadge = (dealer, stage) => {
+                // Special rule: SERVICE dealerships don't need CRM integration
+                if (stage === 'CRM Integration' && dealer['Dealership Name'].includes('[SERVICE]')) {
+                    return `<span class="status-badge status-na">—</span>`;
+                }
+                
+                const status = getStageStatus(dealer[stage], stage);
+                let icon = '';
+                
+                if (status === 'completed') icon = '✓';
+                else if (status === 'scheduled') icon = '◐';
+                else if (status === 'not-applicable') icon = '—';
+                else icon = '○';
+                
+                const classes = {
+                    'completed': 'status-completed',
+                    'scheduled': 'status-scheduled',
+                    'not-applicable': 'status-na',
+                    'not-started': 'status-not-started'
+                };
+                
+                return `<span class="status-badge ${classes[status]}">${icon}</span>`;
+            };
+            
+            let html = `
+                <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dealership</th>
+                            <th>Signed</th>
+                            <th>A2P</th>
+                            <th>Welcome</th>
+                            <th>Kickoff</th>
+                            <th>Setup</th>
+                            <th>Training</th>
+                            <th>Go Live</th>
+                            <th>Review</th>
+                            <th>HO Call</th>
+                            <th>Chat Script</th>
+                            <th>Inventory</th>
+                            <th>CRM</th>
+                            <th>DMS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            data.forEach(dealer => {
+                // A2P status badge
+                const a2pValue = (dealer['A2P'] || '').trim().toLowerCase();
+                const a2pBadge = (a2pValue === 'x' || a2pValue === 'v' || a2pValue === '✓') 
+                    ? `<span class="status-badge status-completed">✓</span>`
+                    : `<span class="status-badge status-not-started">○</span>`;
+                
+                html += `
+                    <tr>
+                        <td class="dealer-name">${dealer['Dealership Name']}</td>
+                        <td style="font-size: 0.85rem;">${dealer['Signed Date'] || '—'}</td>
+                        <td>${a2pBadge}</td>
+                        <td>${getStatusBadge(dealer, 'Welcome Email')}</td>
+                        <td>${getStatusBadge(dealer, 'Kickoff Call')}</td>
+                        <td>${getStatusBadge(dealer, 'Setup Call')}</td>
+                        <td>${getStatusBadge(dealer, 'User Training')}</td>
+                        <td>${getStatusBadge(dealer, 'Go Live')}</td>
+                        <td>${getStatusBadge(dealer, 'Review Call')}</td>
+                        <td>${getStatusBadge(dealer, 'HO Call')}</td>
+                        <td>${getStatusBadge(dealer, 'Chat Script Sent')}</td>
+                        <td>${getStatusBadge(dealer, 'Inventory Connected')}</td>
+                        <td>${getStatusBadge(dealer, 'CRM Integration')}</td>
+                        <td>${getStatusBadge(dealer, 'DMS Integration')}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+                </div>
+                <div style="margin-top: 20px; padding: 15px; background: var(--bg-secondary); border-radius: 8px; font-size: 0.85rem;">
+                    <strong style="color: var(--text-primary);">Status Key:</strong>
+                    <div style="display: flex; gap: 20px; margin-top: 10px; flex-wrap: wrap;">
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <span class="status-badge status-completed">✓</span> 
+                            <span style="color: var(--text-secondary);">Completed (Green)</span>
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <span class="status-badge status-scheduled">◐</span> 
+                            <span style="color: var(--text-secondary);">Scheduled (Orange)</span>
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <span class="status-badge status-not-started">○</span> 
+                            <span style="color: var(--text-secondary);">Not Started (Red)</span>
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <span class="status-badge status-na">—</span> 
+                            <span style="color: var(--text-secondary);">Not Applicable</span>
+                        </span>
+                    </div>
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+
+        function showHandedOffDealerships() {
+            const content = document.getElementById('handedoffContent');
+            
+            if (handedOffDealerships.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>No Customers Handed Off Yet</h3>
+                        <p>Dealerships will appear here once they complete the HO Call (marked with "!").</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <div style="margin-bottom: 20px;">
+                    <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);">
+                        Customers Handed Off (${handedOffDealerships.length})
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dealership</th>
+                            <th>Signed Date</th>
+                            <th>Handed Off Date</th>
+                            <th>POC</th>
+                            <th>Products</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            handedOffDealerships.forEach(dealer => {
+                // Extract date from HO Call (remove the "!")
+                const hoCallValue = (dealer['HO Call'] || '').trim().replace(/!/g, '');
+                
+                html += `
+                    <tr>
+                        <td class="dealer-name">${dealer['Dealership Name']}</td>
+                        <td style="font-size: 0.85rem;">${dealer['Signed Date'] || '—'}</td>
+                        <td style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">${hoCallValue || '—'}</td>
+                        <td style="font-size: 0.85rem;">${dealer['POC'] || '—'}</td>
+                        <td style="font-size: 0.85rem;">${dealer['Products'] || '—'}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+                </div>
+                <div style="margin-top: 20px; padding: 15px; background: rgba(0, 255, 136, 0.1); border: 1px solid var(--accent-primary); border-radius: 8px;">
+                    <div style="color: var(--accent-primary); font-weight: 700; margin-bottom: 8px;">
+                        ✓ These customers have been handed off
+                    </div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                        They completed the HO Call and are now out of your hands. The "Handed Off Date" shows when the HO Call was completed.
+                    </div>
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+
+        function showEmptyState() {
+            const content = document.getElementById('dealershipContent');
+            content.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <h3>No Data Yet</h3>
+                    <p>Add dealerships to your Google Sheet to see them here.</p>
+                </div>
+            `;
+        }
+
+        function showError(errorDetail) {
+            const content = document.getElementById('dealershipContent');
+            content.innerHTML = `
+                <div class="error">
+                    <h3>⚠️ Auto-Load Not Working</h3>
+                    ${errorDetail ? `<p><strong>Technical issue:</strong> ${errorDetail}</p>` : ''}
+                    <p style="margin: 15px 0;">
+                        This is likely due to browser security restrictions (CORS). No worries - you have two options:
+                    </p>
+                    <div style="display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap;">
+                        <button onclick="enableManualMode()" style="
+                            padding: 15px 25px;
+                            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+                            color: var(--bg-primary);
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: 700;
+                            cursor: pointer;
+                            font-size: 1rem;
+                            flex: 1;
+                            min-width: 200px;
+                        ">📋 Paste Data Manually (Recommended)</button>
+                        <button onclick="window.open('https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit', '_blank')" style="
+                            padding: 15px 25px;
+                            background: var(--bg-secondary);
+                            color: var(--text-primary);
+                            border: 1px solid var(--border);
+                            border-radius: 8px;
+                            font-weight: 700;
+                            cursor: pointer;
+                            font-size: 1rem;
+                            flex: 1;
+                            min-width: 200px;
+                        ">🔗 Open Google Sheet</button>
+                    </div>
+                    <p style="margin-top: 20px; font-size: 0.9rem; color: var(--text-secondary);">
+                        <strong>Manual mode is quick:</strong> Just copy your sheet (Ctrl+A, Ctrl+C), paste it in the dashboard, and click "Load Data". Takes 10 seconds to update!
+                    </p>
+                </div>
+            `;
+        }
+
+        // Load data on page load
+        loadData();
+
+        // Auto-refresh every 2 minutes if not using manual data
+        setInterval(() => {
+            if (!useManualData) {
+                loadData();
+            }
+        }, 120000);
+    </script>
+</body>
+</html>
